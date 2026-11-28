@@ -1,0 +1,11 @@
+{
+  "name": "admire-beauty",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Admire Beauty - Luxury Makeup Artistry & Appointment Booking Platform",
+  "scripts": {
+    "build": "cd frontend && npm install && npm run build",
+    "frontend": "cd frontend && npm run dev",
+    "backend": "cd backend && npm start"
+  }
+}
