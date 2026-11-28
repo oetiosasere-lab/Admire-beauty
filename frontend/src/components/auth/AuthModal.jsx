@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../common/Modal';
-import { Sparkles, Mail, Lock, User, Phone, ArrowRight } from 'lucide-react';
+import { Mail, Lock, User, Phone, ArrowRight } from 'lucide-react';
 
 export const AuthModal = () => {
   const { authModalOpen, authModalTab, closeAuth, openAuth, login, register } = useAuth();
+  const navigate = useNavigate();
   const [tab, setTab] = useState(authModalTab);
   const [formData, setFormData] = useState({
     email: '',
@@ -33,34 +35,15 @@ export const AuthModal = () => {
 
     try {
       if (tab === 'login') {
-        await login(formData.email, formData.password);
+        const loggedInUser = await login(formData.email, formData.password);
+        if (loggedInUser?.role === 'admin') {
+          navigate('/admin');
+        }
       } else {
         await register(formData);
       }
     } catch (err) {
       setError(err.message || 'Authentication failed. Please check your credentials.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDemoAdmin = async () => {
-    setLoading(true);
-    try {
-      await login('admin@admirebeauty.com', 'adminpassword123');
-    } catch (err) {
-      setError('Could not log in as admin.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDemoClient = async () => {
-    setLoading(true);
-    try {
-      await login('elena@example.com', 'password123');
-    } catch (err) {
-      setError('Could not log in as client.');
     } finally {
       setLoading(false);
     }
@@ -209,30 +192,6 @@ export const AuthModal = () => {
             )}
           </button>
         </form>
-
-        {/* Demo Fast Access Buttons for seamless testing */}
-        <div className="pt-4 border-t border-champagne-200">
-          <p className="text-xs text-taupe-500 text-center mb-3">
-            Instant Demo Sign-In (For Testing):
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={handleDemoClient}
-              className="py-2 px-3 text-xs font-medium border border-champagne-300 bg-white hover:bg-champagne-50 text-taupe-800 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-            >
-              <span>Demo Client</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleDemoAdmin}
-              className="py-2 px-3 text-xs font-medium border border-gold-300 bg-gold-50 hover:bg-gold-100 text-gold-900 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-gold-600" />
-              <span>Demo Admin</span>
-            </button>
-          </div>
-        </div>
       </div>
     </Modal>
   );

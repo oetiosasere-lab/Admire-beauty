@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { AuthModal } from './components/auth/AuthModal';
@@ -8,6 +8,25 @@ import { BookingModal } from './components/booking/BookingModal';
 import { HomePage } from './pages/HomePage';
 import { CustomerDashboard } from './pages/CustomerDashboard';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+
+// Protected route wrapper: unauthorized visitors are redirected to home
+const ProtectedAdminRoute = ({ children }) => {
+  const { user, isAdmin, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-cream-100">
+        <div className="w-8 h-8 border-2 border-gold-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user || !isAdmin) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+};
 
 // Inner App to use useLocation for conditionally rendering public navbar/footer
 const AppContent = () => {
@@ -47,7 +66,14 @@ const AppContent = () => {
             path="/account"
             element={<CustomerDashboard onOpenBooking={handleOpenBooking} />}
           />
-          <Route path="/admin/*" element={<AdminDashboardPage />} />
+          <Route
+            path="/admin/*"
+            element={
+              <ProtectedAdminRoute>
+                <AdminDashboardPage />
+              </ProtectedAdminRoute>
+            }
+          />
         </Routes>
       </div>
 

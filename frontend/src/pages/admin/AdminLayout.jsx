@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
   LayoutDashboard,
@@ -12,45 +12,18 @@ import {
   BarChart3,
   ArrowLeft,
   LogOut,
-  ShieldAlert,
   Menu,
   X,
 } from 'lucide-react';
 
 export const AdminLayout = ({ children, activeTab, onTabChange }) => {
-  const { user, isAdmin, logout, openAuth } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   if (!user || !isAdmin) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-cream-100">
-        <div className="max-w-md w-full bg-cream-50 p-8 rounded-2xl border border-champagne-300 shadow-luxury text-center space-y-4">
-          <ShieldAlert className="w-12 h-12 text-red-600 mx-auto" />
-          <h2 className="font-serif text-3xl font-medium text-espresso-950">
-            Administrative Access Only
-          </h2>
-          <p className="text-sm text-taupe-600 leading-relaxed font-light">
-            You must be authenticated with the <strong>Admin</strong> role to access the Admire Beauty business management portal.
-          </p>
-          <div className="pt-2 flex flex-col gap-2">
-            <button
-              onClick={() => openAuth('login')}
-              className="w-full py-3 px-6 rounded-full bg-espresso-900 text-cream-50 text-xs font-semibold uppercase tracking-wider hover:bg-espresso-950 transition-all"
-            >
-              Sign In As Administrator
-            </button>
-            <Link
-              to="/"
-              className="text-xs text-taupe-500 hover:text-espresso-900 font-medium py-1"
-            >
-              ← Return to Public Website
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+    return <Navigate to="/" replace />;
   }
 
   const navItems = [

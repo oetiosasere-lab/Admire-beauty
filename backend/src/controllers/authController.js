@@ -132,12 +132,29 @@ const login = async (req, res, next) => {
       const cleanEmail = email.toLowerCase().trim();
       let profile = mockStore.profiles.find((p) => p.email.toLowerCase() === cleanEmail);
 
-      // Support instant demo login for admin
-      if (cleanEmail === 'admin@admirebeauty.com' || cleanEmail.includes('admin')) {
-        profile = mockStore.profiles.find((p) => p.role === 'admin');
+      // Secure admin login (Mock Mode fallback)
+      const adminEmail = (process.env.ADMIN_EMAIL || 'admin@admirebeauty.com').toLowerCase().trim();
+      const adminPassword = process.env.ADMIN_PASSWORD || 'adminpassword123';
+
+      if (cleanEmail === adminEmail) {
+        if (!password || password !== adminPassword) {
+          return res.status(401).json({
+            success: false,
+            message: 'Invalid email or password credentials.',
+          });
+        }
+
+        profile = mockStore.profiles.find((p) => p.role === 'admin') || {
+          id: 'mock-admin-id',
+          full_name: 'Studio Owner & Master Artist',
+          email: adminEmail,
+          phone: '+44 7700 900888',
+          role: 'admin',
+        };
+
         return res.json({
           success: true,
-          message: 'Admin demo login successful.',
+          message: 'Admin login successful.',
           user: profile,
           token: 'mock-admin-token',
         });

@@ -53,7 +53,7 @@ const requireAuth = async (req, res, next) => {
       return next();
     } else {
       // Local Mock Mode verification
-      if (token === 'mock-admin-token' || token.includes('admin')) {
+      if (token === 'mock-admin-token') {
         const adminProfile = mockStore.profiles.find((p) => p.role === 'admin');
         req.user = adminProfile;
         return next();

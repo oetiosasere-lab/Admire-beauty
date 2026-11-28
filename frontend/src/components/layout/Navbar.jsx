@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Menu, X, User, Calendar, ShieldCheck, LogOut, MessageSquare, ChevronDown } from 'lucide-react';
+import { Menu, X, User, Calendar, LogOut, MessageSquare, ChevronDown } from 'lucide-react';
 
 export const Navbar = ({ onOpenBooking }) => {
   const { user, isAuthenticated, isAdmin, logout, openAuth } = useAuth();
@@ -95,11 +95,6 @@ export const Navbar = ({ onOpenBooking }) => {
                     <div className="px-4 py-2 border-b border-champagne-200/60">
                       <p className="text-xs font-medium text-taupe-500">Signed in as</p>
                       <p className="text-sm font-semibold text-espresso-900 truncate">{user?.email}</p>
-                      {isAdmin && (
-                        <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold bg-gold-100 text-gold-800 rounded">
-                          Administrator
-                        </span>
-                      )}
                     </div>
 
                     <Link
@@ -119,17 +114,6 @@ export const Navbar = ({ onOpenBooking }) => {
                       <MessageSquare className="w-4 h-4 text-gold-600" />
                       <span>Support Helpdesk</span>
                     </Link>
-
-                    {isAdmin && (
-                      <Link
-                        to="/admin"
-                        onClick={() => setUserDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-gold-700 bg-gold-50/50 hover:bg-gold-100 transition-colors"
-                      >
-                        <ShieldCheck className="w-4 h-4 text-gold-600" />
-                        <span>Admin Dashboard</span>
-                      </Link>
-                    )}
 
                     <div className="border-t border-champagne-200/60 my-1" />
 
@@ -210,16 +194,6 @@ export const Navbar = ({ onOpenBooking }) => {
                     <Calendar className="w-4 h-4 text-gold-600" />
                     <span>My Appointments</span>
                   </Link>
-                  {isAdmin && (
-                    <Link
-                      to="/admin"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm font-semibold text-gold-700 py-1"
-                    >
-                      <ShieldCheck className="w-4 h-4 text-gold-600" />
-                      <span>Admin Dashboard</span>
-                    </Link>
-                  )}
                   <button
                     onClick={() => {
                       setMobileMenuOpen(false);
