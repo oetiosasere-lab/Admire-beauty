@@ -8,8 +8,9 @@ import { BookingModal } from './components/booking/BookingModal';
 import { HomePage } from './pages/HomePage';
 import { CustomerDashboard } from './pages/CustomerDashboard';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminLogin } from './pages/admin/AdminLogin';
 
-// Protected route wrapper: unauthorized visitors are redirected to home
+// Protected route wrapper: unauthorized visitors see secure admin login portal
 const ProtectedAdminRoute = ({ children }) => {
   const { user, isAdmin, loading } = useAuth();
 
@@ -22,7 +23,7 @@ const ProtectedAdminRoute = ({ children }) => {
   }
 
   if (!user || !isAdmin) {
-    return <Navigate to="/" replace />;
+    return <AdminLogin />;
   }
 
   return children;
