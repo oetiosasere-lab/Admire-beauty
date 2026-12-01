@@ -170,7 +170,8 @@ const mockStore = {
       message: 'Hi Elena! We recommend gentle exfoliation 48 hours prior to avoid any micro-redness on the day. Keep your skin deeply hydrated with a gentle hyaluronic serum the evening before!',
       created_at: new Date('2026-11-21T12:30:00Z').toISOString(),
     }
-  ]
+  ],
+  notifications: []
 };
 
 module.exports = {

@@ -15,7 +15,10 @@ const {
   deleteBlockedDate,
   getAdminSupportTickets,
   updateSupportTicketStatus,
-  getAnalytics,
+  getNotificationsHandler,
+  markNotificationReadHandler,
+  markAllNotificationsReadHandler,
+  streamNotificationsHandler,
 } = require('../controllers/adminController');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { validate } = require('../middleware/validator');
@@ -71,7 +74,10 @@ router.patch(
   updateSupportTicketStatus
 );
 
-// Analytics
-router.get('/analytics', getAnalytics);
+// Booking Notifications & Real-Time SSE Stream
+router.get('/notifications', getNotificationsHandler);
+router.get('/notifications/stream', streamNotificationsHandler);
+router.patch('/notifications/read-all', markAllNotificationsReadHandler);
+router.patch('/notifications/:id/read', markNotificationReadHandler);
 
 module.exports = router;

@@ -1,5 +1,11 @@
 const { supabase, isConfigured, mockStore } = require('../config/supabase');
 const { calculateEndTime } = require('../services/bookingService');
+const {
+  notificationEmitter,
+  getNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+} = require('../services/notificationService');
 
 /**
  * 1. Admin Dashboard Overview
@@ -648,66 +654,82 @@ const updateSupportTicketStatus = async (req, res, next) => {
 };
 
 /**
- * 7. Business Activity & Analytics
+ * 7. Booking Notifications & Real-Time Stream
  */
-const getAnalytics = async (req, res, next) => {
+const getNotificationsHandler = async (req, res, next) => {
   try {
-    let bookings = [];
-
-    if (isConfigured && supabase) {
-      const { data, error } = await supabase
-        .from('bookings')
-        .select('id, appointment_date, status, service_id, services(name, price)');
-      if (error) throw error;
-      bookings = data || [];
-    } else {
-      bookings = mockStore.bookings.map((b) => ({
-        ...b,
-        services: mockStore.services.find((s) => s.id === b.service_id),
-      }));
-    }
-
-    // Monthly totals for current year
-    const currentYear = new Date().getFullYear();
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const monthlyData = months.map((m, idx) => ({ month: m, bookings: 0 }));
-
-    bookings.forEach((b) => {
-      const date = new Date(b.appointment_date);
-      if (date.getFullYear() === currentYear) {
-        const monthIndex = date.getMonth();
-        monthlyData[monthIndex].bookings += 1;
-      }
-    });
-
-    // Popular services
-    const serviceCounts = {};
-    bookings.forEach((b) => {
-      const sName = b.services?.name || 'Makeup Artistry';
-      serviceCounts[sName] = (serviceCounts[sName] || 0) + 1;
-    });
-
-    // Status breakdown
-    const statusBreakdown = {
-      pending: bookings.filter((b) => b.status === 'pending').length,
-      confirmed: bookings.filter((b) => b.status === 'confirmed').length,
-      completed: bookings.filter((b) => b.status === 'completed').length,
-      cancelled: bookings.filter((b) => b.status === 'cancelled').length,
-    };
-
+    const notifications = await getNotifications();
+    const unreadCount = notifications.filter((n) => !n.is_read).length;
     return res.json({
       success: true,
-      data: {
-        monthlyTrends: monthlyData,
-        popularServices: Object.entries(serviceCounts).map(([name, count]) => ({ name, count })),
-        statusBreakdown,
-        totalBookings: bookings.length,
-        paymentNote: 'Payment provider integration pending. Direct cash/card on arrival or bank transfer is currently utilized.',
-      },
+      data: notifications,
+      unreadCount,
     });
   } catch (err) {
     next(err);
   }
+};
+
+const markNotificationReadHandler = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const updated = await markNotificationRead(id);
+    return res.json({
+      success: true,
+      data: updated,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const markAllNotificationsReadHandler = async (req, res, next) => {
+  try {
+    await markAllNotificationsRead();
+    return res.json({
+      success: true,
+      message: 'All notifications marked as read.',
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const streamNotificationsHandler = (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+
+  if (typeof res.flushHeaders === 'function') {
+    res.flushHeaders();
+  }
+
+  res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`);
+
+  const onNewBooking = (notification) => {
+    try {
+      res.write(`event: new_booking\ndata: ${JSON.stringify(notification)}\n\n`);
+    } catch (err) {
+      // Connection likely closed
+    }
+  };
+
+  notificationEmitter.on('new_booking', onNewBooking);
+
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(': ping\n\n');
+    } catch (err) {
+      clearInterval(heartbeat);
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    notificationEmitter.off('new_booking', onNewBooking);
+    res.end();
+  });
 };
 
 module.exports = {
@@ -725,5 +747,8 @@ module.exports = {
   deleteBlockedDate,
   getAdminSupportTickets,
   updateSupportTicketStatus,
-  getAnalytics,
+  getNotificationsHandler,
+  markNotificationReadHandler,
+  markAllNotificationsReadHandler,
+  streamNotificationsHandler,
 };

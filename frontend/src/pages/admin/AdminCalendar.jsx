@@ -16,8 +16,8 @@ export const AdminCalendar = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchBookings = async () => {
-      setLoading(true);
+    const fetchBookings = async (silent = false) => {
+      if (!silent) setLoading(true);
       try {
         const res = await api.admin.getBookings();
         if (res.success && res.data) {
@@ -26,10 +26,13 @@ export const AdminCalendar = () => {
       } catch (err) {
         console.error('Error fetching calendar bookings:', err);
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
     };
     fetchBookings();
+    const handleNewBooking = () => fetchBookings(true);
+    window.addEventListener('admire:new-booking', handleNewBooking);
+    return () => window.removeEventListener('admire:new-booking', handleNewBooking);
   }, []);
 
   // Navigation handlers

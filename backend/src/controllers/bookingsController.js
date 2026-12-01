@@ -4,6 +4,7 @@ const {
   calculateEndTime,
   isTimeOverlapping,
 } = require('../services/bookingService');
+const { createBookingNotification } = require('../services/notificationService');
 
 /**
  * Submit a new appointment booking
@@ -147,6 +148,12 @@ const createBooking = async (req, res, next) => {
         throw insertError;
       }
 
+      try {
+        await createBookingNotification(newBooking, service.name);
+      } catch (notifErr) {
+        console.warn('! Booking notification dispatch warning:', notifErr.message);
+      }
+
       return res.status(201).json({
         success: true,
         message: 'Your booking request has been submitted successfully!',
@@ -218,6 +225,12 @@ const createBooking = async (req, res, next) => {
       };
 
       mockStore.bookings.unshift(newBooking);
+
+      try {
+        await createBookingNotification(newBooking, service.name);
+      } catch (notifErr) {
+        console.warn('! Booking notification dispatch warning:', notifErr.message);
+      }
 
       return res.status(201).json({
         success: true,

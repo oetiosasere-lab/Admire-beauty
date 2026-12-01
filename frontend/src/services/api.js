@@ -99,6 +99,9 @@ export const api = {
       return request(`/admin/support/tickets${qs ? `?${qs}` : ''}`);
     },
     updateTicketStatus: (id, status) => request(`/admin/support/tickets/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
-    getAnalytics: () => request('/admin/analytics'),
+    getNotifications: () => request('/admin/notifications'),
+    markNotificationRead: (id) => request(`/admin/notifications/${id}/read`, { method: 'PATCH' }),
+    markAllNotificationsRead: () => request('/admin/notifications/read-all', { method: 'PATCH' }),
+    getNotificationsStreamUrl: () => `${API_BASE_URL}/admin/notifications/stream`,
   },
 };

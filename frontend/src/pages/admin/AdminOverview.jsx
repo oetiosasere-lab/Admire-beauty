@@ -6,8 +6,6 @@ import {
   Clock,
   XCircle,
   Users,
-  Sparkles,
-  TrendingUp,
   AlertCircle,
   ArrowRight,
 } from 'lucide-react';
@@ -17,22 +15,27 @@ export const AdminOverview = ({ onNavigateTab }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const fetchOverview = async () => {
-    setLoading(true);
+  const fetchOverview = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await api.admin.getOverview();
       if (res.success && res.data) {
         setData(res.data);
       }
     } catch (err) {
-      setError(err.message || 'Failed to retrieve admin overview statistics.');
+      if (!silent) {
+        setError(err.message || 'Failed to retrieve admin overview statistics.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchOverview();
+    const handleNewBooking = () => fetchOverview(true);
+    window.addEventListener('admire:new-booking', handleNewBooking);
+    return () => window.removeEventListener('admire:new-booking', handleNewBooking);
   }, []);
 
   if (loading) {
@@ -78,14 +81,6 @@ export const AdminOverview = ({ onNavigateTab }) => {
       bg: 'bg-emerald-50/80',
       border: 'border-emerald-300',
       text: 'text-emerald-900',
-    },
-    {
-      title: 'Completed Appointments',
-      value: statistics.completed,
-      icon: Sparkles,
-      bg: 'bg-white',
-      border: 'border-champagne-300',
-      text: 'text-espresso-950',
     },
     {
       title: 'Cancelled Requests',
@@ -136,7 +131,7 @@ export const AdminOverview = ({ onNavigateTab }) => {
       </div>
 
       {/* Stat Cards Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         {statCards.map((card, idx) => {
           const Icon = card.icon;
           return (

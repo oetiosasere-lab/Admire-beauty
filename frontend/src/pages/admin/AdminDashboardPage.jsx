@@ -8,11 +8,11 @@ import { AdminServices } from './AdminServices';
 import { AdminAvailability } from './AdminAvailability';
 import { AdminCustomers } from './AdminCustomers';
 import { AdminSupport } from './AdminSupport';
-import { AdminAnalytics } from './AdminAnalytics';
 
 export const AdminDashboardPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const tabParam = searchParams.get('tab') || 'overview';
+  const rawTab = searchParams.get('tab') || 'overview';
+  const tabParam = rawTab === 'analytics' ? 'overview' : rawTab;
   const [activeTab, setActiveTab] = useState(tabParam);
 
   const handleTabChange = (tabId) => {
@@ -29,7 +29,6 @@ export const AdminDashboardPage = () => {
       {activeTab === 'availability' && <AdminAvailability />}
       {activeTab === 'customers' && <AdminCustomers />}
       {activeTab === 'support' && <AdminSupport />}
-      {activeTab === 'analytics' && <AdminAnalytics />}
     </AdminLayout>
   );
 };

@@ -68,7 +68,7 @@ export const AdminLogin = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@admirebeauty.com"
+                  placeholder="Enter administrator email"
                   className="w-full pl-10 pr-4 py-3 bg-cream-100/70 border border-champagne-300 rounded-xl text-sm text-espresso-950 placeholder:text-taupe-400 focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-transparent transition-all"
                 />
               </div>
@@ -110,17 +110,6 @@ export const AdminLogin = () => {
               )}
             </button>
           </form>
-
-          {/* Quick Helper for Admin Access */}
-          <div className="mt-6 pt-5 border-t border-champagne-200 text-center">
-            <p className="text-[11px] text-taupe-500">
-              Default administrative credentials: <br />
-              <code className="text-espresso-900 font-mono text-[10px] bg-champagne-200/50 px-1.5 py-0.5 rounded">
-                admin@admirebeauty.com
-              </code>{' '}
-              / <code className="text-espresso-900 font-mono text-[10px] bg-champagne-200/50 px-1.5 py-0.5 rounded">adminpassword123</code>
-            </p>
-          </div>
         </div>
 
         {/* Return to website */}

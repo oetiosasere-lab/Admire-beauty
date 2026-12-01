@@ -138,6 +138,27 @@ CREATE TABLE IF NOT EXISTS public.support_replies (
 
 CREATE INDEX IF NOT EXISTS idx_replies_ticket ON public.support_replies(ticket_id);
 
+-- 10. ADMIN BOOKING NOTIFICATIONS TABLE
+CREATE TABLE IF NOT EXISTS public.admin_notifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_id UUID REFERENCES public.bookings(id) ON DELETE CASCADE,
+  booking_reference TEXT,
+  type TEXT NOT NULL DEFAULT 'new_booking',
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  customer_name TEXT NOT NULL,
+  customer_email TEXT,
+  customer_phone TEXT,
+  service_name TEXT NOT NULL,
+  appointment_date DATE NOT NULL,
+  start_time TIME NOT NULL,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_notifications_read_created
+  ON public.admin_notifications(is_read, created_at DESC);
+
 -- ====================================================================
 -- AUTOMATIC TIMESTAMP & PROFILE TRIGGERS
 -- ====================================================================
@@ -223,6 +244,7 @@ ALTER TABLE public.blocked_dates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.support_tickets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.support_replies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.admin_notifications ENABLE ROW LEVEL SECURITY;
 
 -- 1. Profiles Policies
 -- Users can read their own profile; admins can read all profiles
@@ -328,6 +350,10 @@ CREATE POLICY "Users and admins insert replies" ON public.support_replies
       WHERE id = ticket_id AND (customer_id = auth.uid() OR public.is_admin())
     )
   );
+
+-- 8. Admin Notifications Policies (Strictly restricted to administrators)
+CREATE POLICY "Admins full access on notifications" ON public.admin_notifications
+  FOR ALL USING (public.is_admin());
 
 -- ====================================================================
 -- SEED INITIAL DATA (Services & Default Working Schedule)

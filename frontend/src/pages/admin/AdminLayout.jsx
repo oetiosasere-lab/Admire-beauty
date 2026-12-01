@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import {
+  useAdminNotifications,
+  AdminNotificationBell,
+  LiveBookingToast,
+} from '../../components/admin/AdminNotifications';
 import {
   LayoutDashboard,
   CalendarDays,
@@ -9,7 +14,6 @@ import {
   Users,
   Clock,
   MessageSquare,
-  BarChart3,
   ArrowLeft,
   LogOut,
   Menu,
@@ -21,6 +25,22 @@ export const AdminLayout = ({ children, activeTab, onTabChange }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  const handleNewNotification = useCallback((notification) => {
+    window.dispatchEvent(new CustomEvent('admire:new-booking', { detail: notification }));
+  }, []);
+
+  const {
+    notifications,
+    unreadCount,
+    liveToast,
+    dismissToast,
+    markAsRead,
+    markAllAsRead,
+  } = useAdminNotifications({
+    enabled: Boolean(user && isAdmin),
+    onNewNotification: handleNewNotification,
+  });
 
   if (!user || !isAdmin) {
     return <Navigate to="/" replace />;
@@ -34,22 +54,30 @@ export const AdminLayout = ({ children, activeTab, onTabChange }) => {
     { id: 'availability', label: 'Hours & Blocked Dates', icon: Clock },
     { id: 'customers', label: 'Client Directory', icon: Users },
     { id: 'support', label: 'Support Helpdesk', icon: MessageSquare },
-    { id: 'analytics', label: 'Business Analytics', icon: BarChart3 },
   ];
 
   return (
     <div className="min-h-screen bg-[#F7F3ED] flex flex-col lg:flex-row text-espresso-950">
       {/* Mobile Topbar */}
-      <div className="lg:hidden bg-cream-50 border-b border-champagne-200 px-4 py-3 flex items-center justify-between">
+      <div className="lg:hidden bg-cream-50 border-b border-champagne-200 px-4 py-3 flex items-center justify-between gap-3">
         <Link to="/" className="font-serif text-xl font-bold uppercase tracking-wider">
           Admire Beauty
         </Link>
-        <button
-          onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-          className="p-2 text-taupe-700 hover:text-espresso-900"
-        >
-          {mobileSidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <AdminNotificationBell
+            notifications={notifications}
+            unreadCount={unreadCount}
+            onMarkRead={markAsRead}
+            onMarkAllRead={markAllAsRead}
+            onSelectNotification={() => onTabChange('bookings')}
+          />
+          <button
+            onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+            className="p-2 text-taupe-700 hover:text-espresso-900"
+          >
+            {mobileSidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </div>
 
       {/* Sidebar Navigation */}
@@ -130,8 +158,29 @@ export const AdminLayout = ({ children, activeTab, onTabChange }) => {
 
       {/* Main Content Area */}
       <main className="flex-1 min-w-0 p-6 sm:p-10 overflow-y-auto">
-        <div className="max-w-6xl mx-auto">{children}</div>
+        <div className="max-w-6xl mx-auto">
+          <div className="hidden lg:flex justify-end mb-4">
+            <AdminNotificationBell
+              notifications={notifications}
+              unreadCount={unreadCount}
+              onMarkRead={markAsRead}
+              onMarkAllRead={markAllAsRead}
+              onSelectNotification={() => onTabChange('bookings')}
+            />
+          </div>
+          {children}
+        </div>
       </main>
+
+      <LiveBookingToast
+        notification={liveToast}
+        onDismiss={dismissToast}
+        onViewBookings={(notif) => {
+          if (notif?.id) markAsRead(notif.id);
+          dismissToast();
+          onTabChange('bookings');
+        }}
+      />
     </div>
   );
 };

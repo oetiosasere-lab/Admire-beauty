@@ -29,8 +29,8 @@ export const AdminBookings = () => {
   const [rescheduleData, setRescheduleData] = useState({ date: '', time: '' });
   const [actionSuccess, setActionSuccess] = useState('');
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const params = {};
       if (statusFilter !== 'all') params.status = statusFilter;
@@ -48,13 +48,19 @@ export const AdminBookings = () => {
     } catch (err) {
       console.error('Error loading admin bookings:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadData();
   }, [statusFilter, serviceFilter, dateFilter]);
+
+  useEffect(() => {
+    const handleNewBooking = () => loadData(true);
+    window.addEventListener('admire:new-booking', handleNewBooking);
+    return () => window.removeEventListener('admire:new-booking', handleNewBooking);
+  }, [statusFilter, serviceFilter, dateFilter, search]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -153,7 +159,7 @@ export const AdminBookings = () => {
         </div>
 
         <button
-          onClick={loadData}
+          onClick={() => loadData()}
           className="p-2 rounded-lg border border-champagne-300 hover:bg-champagne-100 text-taupe-700 flex items-center gap-1.5 text-xs font-medium"
         >
           <RefreshCw className="w-3.5 h-3.5" />
