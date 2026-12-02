@@ -14,5 +14,5 @@ services:
         value: https://admire-beauty.vercel.app,https://admire-beauty-frontend.vercel.app
       - key: SUPABASE_URL
         sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
+      - key: SUPABASE_SECRET_KEY
         sync: false

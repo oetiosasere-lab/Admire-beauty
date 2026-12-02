@@ -3,27 +3,32 @@ const dotenv = require('dotenv');
 
 dotenv.config();
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const rawSupabaseUrl = process.env.SUPABASE_URL ? process.env.SUPABASE_URL.trim() : '';
+const supabaseUrl = rawSupabaseUrl.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+const supabaseSecretKey = (
+  process.env.SUPABASE_SECRET_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  ''
+).trim();
 
 let supabase = null;
 let isConfigured = false;
 
-if (supabaseUrl && supabaseServiceKey && supabaseUrl.startsWith('http')) {
+if (supabaseUrl && supabaseSecretKey && supabaseUrl.startsWith('http')) {
   try {
-    supabase = createClient(supabaseUrl, supabaseServiceKey, {
+    supabase = createClient(supabaseUrl, supabaseSecretKey, {
       auth: {
         autoRefreshToken: false,
         persistSession: false,
       },
     });
     isConfigured = true;
-    console.log('✓ Connected to Supabase with Service Role privileges.');
+    console.log('✓ Connected to Supabase with Secret/Service privileges.');
   } catch (error) {
     console.warn('! Supabase initialization failed:', error.message);
   }
 } else {
-  console.warn('! SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing or invalid.');
+  console.warn('! SUPABASE_URL or SUPABASE_SECRET_KEY is missing or invalid.');
   console.warn('! Operating in local mock store mode for testing & development.');
 }
 

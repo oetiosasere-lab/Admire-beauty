@@ -13,6 +13,7 @@ const bookingsRoutes = require('./routes/bookingsRoutes');
 const availabilityRoutes = require('./routes/availabilityRoutes');
 const supportRoutes = require('./routes/supportRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const { supabase, isConfigured } = require('./config/supabase');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -75,8 +76,58 @@ app.get('/api/health', (req, res) => {
     service: 'Admire Beauty Backend API',
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',
-    supabaseConnected: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY),
+    supabaseConnected: isConfigured,
   });
+});
+
+// Simple Database Connection Test Route
+app.get('/api/test-db', async (req, res) => {
+  if (!isConfigured || !supabase) {
+    return res.status(503).json({
+      success: false,
+      connected: false,
+      message: 'Supabase is not configured. Check SUPABASE_URL and SUPABASE_SECRET_KEY in backend/.env.',
+    });
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('services')
+      .select('id, name')
+      .limit(5);
+
+    if (error) {
+      if (error.code === '42P01' || error.code === 'PGRST205') {
+        return res.status(200).json({
+          success: true,
+          connected: true,
+          tablesReady: false,
+          message: 'Connected to Supabase! Next step: run backend/supabase_schema.sql in your Supabase SQL Editor to create the tables.',
+        });
+      }
+
+      return res.status(500).json({
+        success: false,
+        connected: false,
+        message: error.message,
+      });
+    }
+
+    return res.json({
+      success: true,
+      connected: true,
+      tablesReady: true,
+      message: 'Successfully connected to Supabase and read from the database!',
+      servicesCount: data.length,
+      sampleServices: data,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      connected: false,
+      message: err.message || 'Failed to connect to Supabase.',
+    });
+  }
 });
 
 // API Routes
