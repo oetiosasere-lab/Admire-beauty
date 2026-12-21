@@ -54,7 +54,7 @@ const wrapEmailLayout = (eyebrow, heading, bodyHtml) => `
   </div>
 `;
 
-const sendEmailSafely = async ({ to, subject, html, text, replyTo }) => {
+const sendEmailSafely = async ({ to, from, subject, html, text, replyTo }) => {
   const resend = getResendClient();
   if (!resend) {
     console.info(`ℹ Resend email skipped (RESEND_API_KEY not set): "${subject}" -> ${to}`);
@@ -68,7 +68,7 @@ const sendEmailSafely = async ({ to, subject, html, text, replyTo }) => {
 
   try {
     const payload = {
-      from: getFromAddress(),
+      from: from || getFromAddress(),
       to: Array.isArray(to) ? to : [to],
       subject,
       html,
@@ -265,11 +265,8 @@ const sendTestEmail = async () => {
     };
   }
 
-  const recipient = (
-    process.env.RESEND_TEST_EMAIL ||
-    process.env.OWNER_EMAIL ||
-    'Oetiosasere@gmail.com'
-  ).trim();
+  const recipient = 'oetiosasere@gmail.com';
+  const sender = 'Admire Beauty <onboarding@resend.dev>';
 
   const html = wrapEmailLayout(
     'Integration Check',
@@ -289,6 +286,7 @@ const sendTestEmail = async () => {
 
   const result = await sendEmailSafely({
     to: recipient,
+    from: sender,
     subject: 'Admire Beauty — Resend Connection Test',
     html,
     text,
@@ -300,7 +298,7 @@ const sendTestEmail = async () => {
       configured: true,
       accepted: true,
       recipient,
-      from: getFromAddress(),
+      from: sender,
       emailId: result.data?.id || null,
       message: 'Test email was accepted by Resend.',
     };
@@ -311,7 +309,7 @@ const sendTestEmail = async () => {
     configured: true,
     accepted: false,
     recipient,
-    from: getFromAddress(),
+    from: sender,
     message: result.error?.message || 'Resend rejected the test email.',
     statusCode: result.error?.statusCode || null,
   };
