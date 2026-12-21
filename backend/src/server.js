@@ -14,6 +14,7 @@ const availabilityRoutes = require('./routes/availabilityRoutes');
 const supportRoutes = require('./routes/supportRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const { supabase, isConfigured } = require('./config/supabase');
+const { sendTestEmail } = require('./services/emailService');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -126,6 +127,35 @@ app.get('/api/test-db', async (req, res) => {
       success: false,
       connected: false,
       message: err.message || 'Failed to connect to Supabase.',
+    });
+  }
+});
+
+// Safe Temporary Resend Test Route (rate-limited, fixed owner recipient only, never exposes API key)
+const testEmailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: {
+    success: false,
+    message: 'Too many test email requests. Please wait 15 minutes before trying again.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.get('/api/test-email', testEmailLimiter, async (req, res) => {
+  try {
+    const result = await sendTestEmail();
+    if (!result.configured) {
+      return res.status(503).json(result);
+    }
+    return res.status(result.success ? 200 : 502).json(result);
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      configured: Boolean((process.env.RESEND_API_KEY || '').trim()),
+      accepted: false,
+      message: err.message || 'Unexpected error while sending test email.',
     });
   }
 });

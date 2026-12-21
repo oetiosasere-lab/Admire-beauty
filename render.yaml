@@ -16,3 +16,9 @@ services:
         sync: false
       - key: SUPABASE_SECRET_KEY
         sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        value: Admire Beauty <onboarding@resend.dev>
+      - key: OWNER_EMAIL
+        sync: false
