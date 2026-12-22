@@ -5,6 +5,7 @@ const {
   isTimeOverlapping,
 } = require('../services/bookingService');
 const { createBookingNotification } = require('../services/notificationService');
+const { sendBookingSubmissionEmails } = require('../services/emailService');
 
 /**
  * Submit a new appointment booking
@@ -154,6 +155,12 @@ const createBooking = async (req, res, next) => {
         console.warn('! Booking notification dispatch warning:', notifErr.message);
       }
 
+      try {
+        await sendBookingSubmissionEmails(newBooking, service.name);
+      } catch (emailErr) {
+        console.warn('! Booking email dispatch warning:', emailErr.message);
+      }
+
       return res.status(201).json({
         success: true,
         message: 'Your booking request has been submitted successfully!',
@@ -230,6 +237,12 @@ const createBooking = async (req, res, next) => {
         await createBookingNotification(newBooking, service.name);
       } catch (notifErr) {
         console.warn('! Booking notification dispatch warning:', notifErr.message);
+      }
+
+      try {
+        await sendBookingSubmissionEmails(newBooking, service.name);
+      } catch (emailErr) {
+        console.warn('! Booking email dispatch warning:', emailErr.message);
       }
 
       return res.status(201).json({
