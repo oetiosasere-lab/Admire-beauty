@@ -16,8 +16,17 @@ const getFromAddress = () =>
   (process.env.RESEND_FROM_EMAIL || 'Admire Beauty <onboarding@resend.dev>').trim();
 
 const getOwnerEmail = () => {
-  const owner = (process.env.OWNER_EMAIL || process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-  return owner || null;
+  const explicitOwner = (process.env.OWNER_EMAIL || process.env.RESEND_TEST_EMAIL || '')
+    .trim()
+    .toLowerCase();
+  if (explicitOwner) return explicitOwner;
+
+  const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  if (adminEmail && adminEmail !== 'admin@admirebeauty.com' && !adminEmail.endsWith('@example.com')) {
+    return adminEmail;
+  }
+
+  return 'oetiosasere@gmail.com';
 };
 
 const getAdminPortalUrl = () => {
@@ -132,6 +141,8 @@ const wrapEmailLayout = ({ eyebrow, heading, statusLabel, statusTone = 'gold', b
   `;
 };
 
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const sendEmailSafely = async ({ to, from, subject, html, text, replyTo }) => {
   const resend = getResendClient();
   if (!resend) {
@@ -144,30 +155,43 @@ const sendEmailSafely = async ({ to, from, subject, html, text, replyTo }) => {
     return { skipped: true };
   }
 
-  try {
-    const payload = {
-      from: from || getFromAddress(),
-      to: Array.isArray(to) ? to : [to],
-      subject,
-      html,
-      text,
-    };
-    if (replyTo) {
-      payload.replyTo = replyTo;
-    }
-
-    const { data, error } = await resend.emails.send(payload);
-    if (error) {
-      console.warn(`! Resend API error for "${subject}" -> ${to}:`, error.message || error);
-      return { success: false, error };
-    }
-
-    console.log(`✓ Resend email sent (${data?.id || 'ok'}): "${subject}" -> ${to}`);
-    return { success: true, data };
-  } catch (err) {
-    console.warn(`! Resend send failed for "${subject}" -> ${to}:`, err.message);
-    return { success: false, error: err };
+  const payload = {
+    from: from || getFromAddress(),
+    to: Array.isArray(to) ? to : [to],
+    subject,
+    html,
+    text,
+  };
+  if (replyTo) {
+    payload.replyTo = replyTo;
   }
+
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const { data, error } = await resend.emails.send(payload);
+      if (error) {
+        if (error.statusCode === 429 && attempt === 1) {
+          console.warn(`! Resend rate limited on "${subject}", retrying in 1100ms...`);
+          await delay(1100);
+          continue;
+        }
+        console.warn(`! Resend API error for "${subject}" -> ${to}:`, error.message || error);
+        return { success: false, error };
+      }
+
+      console.log(`✓ Resend email sent (${data?.id || 'ok'}): "${subject}" -> ${to}`);
+      return { success: true, data };
+    } catch (err) {
+      if (attempt === 1 && err?.statusCode === 429) {
+        await delay(1100);
+        continue;
+      }
+      console.warn(`! Resend send failed for "${subject}" -> ${to}:`, err.message);
+      return { success: false, error: err };
+    }
+  }
+
+  return { success: false };
 };
 
 /**
@@ -230,17 +254,8 @@ const sendBookingSubmissionEmails = async (booking, serviceName) => {
     .filter((line) => line !== null)
     .join('\n');
 
-  const tasks = [
-    sendEmailSafely({
-      to: booking.email,
-      subject: `Booking Confirmation (${ref}) — Admire Beauty`,
-      html: clientHtml,
-      text: clientText,
-      replyTo: ownerEmail || undefined,
-    }),
-  ];
-
-  // 2. Admin / Website Owner Alert Email
+  // Send sequentially with brief spacing so Resend's 2 req/sec free-tier limit is respected
+  let ownerResult = null;
   if (ownerEmail) {
     const safeEmail = escapeHtml(booking.email);
     const safePhone = escapeHtml(booking.phone || 'Not provided');
@@ -302,20 +317,30 @@ const sendBookingSubmissionEmails = async (booking, serviceName) => {
       .filter((line) => line !== null)
       .join('\n');
 
-    tasks.push(
-      sendEmailSafely({
-        to: ownerEmail,
-        subject: `New Makeup Booking: ${booking.full_name} — ${safeService} (${booking.appointment_date})`,
-        html: ownerHtml,
-        text: ownerText,
-        replyTo: booking.email,
-      })
-    );
+    ownerResult = await sendEmailSafely({
+      to: ownerEmail,
+      subject: `New Makeup Booking: ${booking.full_name} — ${safeService} (${booking.appointment_date})`,
+      html: ownerHtml,
+      text: ownerText,
+      replyTo: booking.email,
+    });
+
+    if (getResendClient() && process.env.NODE_ENV !== 'test') {
+      await delay(650);
+    }
   } else {
     console.info('ℹ Owner notification email skipped (set OWNER_EMAIL in backend/.env or Render).');
   }
 
-  return Promise.allSettled(tasks);
+  const clientResult = await sendEmailSafely({
+    to: booking.email,
+    subject: `Booking Confirmation (${ref}) — Admire Beauty`,
+    html: clientHtml,
+    text: clientText,
+    replyTo: ownerEmail || undefined,
+  });
+
+  return [ownerResult, clientResult];
 };
 
 /**
